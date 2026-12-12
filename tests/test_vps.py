@@ -215,3 +215,11 @@ def test_errors_go_to_stderr_with_exit_code_1(capsys):
     assert captured.out == ""
     assert captured.err.splitlines() == ["Error: Unknown town: Trichy",
                                          "Error: file not found: missing.csv"]
+
+
+# ---------- billing.py (one test per bug) ----------
+
+def test_bug1_round_up_kg_always_rounds_up():
+    assert billing.round_up_kg(2.3) == 3
+    assert billing.round_up_kg(0.2) == 1
+    assert billing.round_up_kg(4) == 4
