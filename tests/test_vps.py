@@ -97,3 +97,70 @@ def test_shortest_route(start, end, expected):
 def test_shortest_route_unknown_town():
     with pytest.raises(ValueError, match="Unknown town: Trichy"):
         algorithms.shortest_route(load_road_graph(), "Trichy", "Madurai")
+
+
+# ---------- models.py ----------
+
+def three_parcel_hub():
+    hub = models.Hub("Tiruchirappalli")
+    hub.add(models.make_parcel("VPS1001", "Sri Ganesh Stores", "Madurai", 2.5, "standard"))
+    hub.add(models.make_parcel("VPS1002", "Kaveri Textiles", "Thanjavur", 0.8, "Express"))
+    hub.add(models.make_parcel("VPS1003", "Arul Pharma", "Karur", 12, "fragile"))
+    return hub
+
+
+def test_charges_for_each_service():
+    assert models.make_parcel("VPS1002", "K", "T", 0.8, " EXPRESS ").charge() == 90
+    fragile = models.make_parcel("VPS1003", "Arul Pharma", "Karur", 12, "fragile")
+    assert fragile.charge() == 305
+    assert type(fragile) is models.FragileParcel
+    assert isinstance(fragile, models.StandardParcel)
+    assert models.StandardParcel("VPS1001", "A", "B", 30).charge() == 640
+
+
+@pytest.mark.parametrize("parcel_id, sender, weight", [
+    ("VPS12", "A", 2), ("VPS1001", "   ", 2), ("VPS1001", "A", 0), ("VPS1001", "A", 30.5),
+    ("VPS1001", "A", -2), ("VPS1001", "A", True), ("VPS1001", "A", "5"),
+])
+def test_parcel_rejects_bad_input(parcel_id, sender, weight):
+    with pytest.raises(ValueError):
+        models.StandardParcel(parcel_id, sender, "B", weight)
+
+
+def test_unknown_service():
+    with pytest.raises(ValueError, match="Unknown service: overnight"):
+        models.make_parcel("VPS1001", "A", "B", 1, "overnight")
+
+
+def test_status_changes_and_history():
+    p = models.make_parcel("VPS1001", "A", "B", 2.5, "standard")
+    for _ in range(3):
+        p.advance()
+    assert p.history == ["BOOKED", "IN_TRANSIT", "OUT_FOR_DELIVERY", "DELIVERED"]
+    with pytest.raises(models.InvalidStatusError):
+        p.advance()
+    with pytest.raises(models.InvalidStatusError):
+        models.make_parcel("VPS1002", "A", "B", 1, "standard").mark_returned()
+
+
+def test_hub_operations():
+    hub = three_parcel_hub()
+    assert len(hub) == 3
+    assert hub.total_revenue() == 495
+    with pytest.raises(ValueError, match="Duplicate parcel id: VPS1002"):
+        hub.add(models.make_parcel("VPS1002", "X", "Y", 1, "standard"))
+    assert hub.find("VPS9999") is None
+    hub.find("VPS1002").advance()
+    hub.find("VPS1002").mark_returned()
+    assert hub.total_revenue() == 405
+    assert hub.count_by_status() == {"BOOKED": 2, "RETURNED": 1}
+    assert [p.parcel_id for p in hub.parcels_for("Madurai")] == ["VPS1001"]
+    assert [p.parcel_id for p in hub] == ["VPS1001", "VPS1002", "VPS1003"]
+
+
+def test_to_dict_and_repr():
+    p = models.make_parcel("VPS1001", "Sri Ganesh Stores", "Madurai", 2.5, "standard")
+    assert p.to_dict() == {"parcel_id": "VPS1001", "sender": "Sri Ganesh Stores",
+                           "destination": "Madurai", "service": "standard",
+                           "weight_kg": 2.5, "charge": 100}
+    assert repr(p) == "StandardParcel('VPS1001', 'Madurai', 2.5 kg, BOOKED)"
