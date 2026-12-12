@@ -164,3 +164,54 @@ def test_to_dict_and_repr():
                            "destination": "Madurai", "service": "standard",
                            "weight_kg": 2.5, "charge": 100}
     assert repr(p) == "StandardParcel('VPS1001', 'Madurai', 2.5 kg, BOOKED)"
+
+
+# ---------- vps.py ----------
+
+def test_load_bookings_valid_and_rejected():
+    hub, rejected = vps.load_bookings("data/bookings.csv")
+    assert len(hub) == 11
+    assert [r["line"] for r in rejected] == [5, 9, 10, 12, 13, 18, 20]
+    assert hub.find("VPS1003").sender == "Arul Pharma"
+    assert hub.find("VPS1011").weight_kg == 9.1
+
+
+def test_summary_prints_four_exact_lines(capsys):
+    assert vps.main(["summary", "data/bookings.csv"]) == 0
+    assert capsys.readouterr().out.splitlines() == [
+        "Valid bookings: 11",
+        "Rejected rows: 7",
+        "Total charge: Rs 2085",
+        "By service: express=4, fragile=3, standard=4",
+    ]
+
+
+def test_export_creates_folder_and_json(tmp_path, capsys):
+    import json
+    out_file = tmp_path / "new_folder" / "report.json"
+    assert vps.main(["export", "data/bookings.csv", str(out_file)]) == 0
+    report = json.loads(out_file.read_text(encoding="utf-8"))
+    assert report["valid_count"] == 11
+    assert report["total_charge"] == 2085
+    assert len(report["rejected"]) == 7
+    assert report["parcels"][0] == {"parcel_id": "VPS1001", "sender": "Sri Ganesh Stores",
+                                    "destination": "Madurai", "service": "standard",
+                                    "weight_kg": 2.5, "charge": 100}
+    assert "(11 parcels)" in capsys.readouterr().out
+
+
+def test_route_found_and_not_found(capsys):
+    assert vps.main(["route", "Tiruchirappalli", "Madurai"]) == 0
+    assert vps.main(["route", "Tiruchirappalli", "Rameswaram"]) == 0
+    out = capsys.readouterr().out.splitlines()
+    assert out == ["Tiruchirappalli -> Dindigul -> Madurai (165 km)",
+                   "No route from Tiruchirappalli to Rameswaram"]
+
+
+def test_errors_go_to_stderr_with_exit_code_1(capsys):
+    assert vps.main(["route", "Trichy", "Madurai"]) == 1
+    assert vps.main(["summary", "missing.csv"]) == 1
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert captured.err.splitlines() == ["Error: Unknown town: Trichy",
+                                         "Error: file not found: missing.csv"]
