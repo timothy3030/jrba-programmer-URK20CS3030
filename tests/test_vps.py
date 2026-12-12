@@ -48,3 +48,21 @@ def test_merge_sort_is_stable():
             ("VPS1011", "Madurai"), ("VPS1005", "Kumbakonam")]
     result = algorithms.merge_sort(rows, key=lambda r: r[1])
     assert [r[0] for r in result] == ["VPS1003", "VPS1005", "VPS1001", "VPS1011", "VPS1002"]
+
+
+def test_find_duplicates():
+    ids = ["VPS1002", "VPS1005", "VPS1002", "VPS1009", "VPS1005", "VPS1002", "VPS1001"]
+    assert algorithms.find_duplicates(ids) == ["VPS1002", "VPS1005"]
+    assert algorithms.find_duplicates([]) == []
+
+
+P = [("VPS1001", 2.5), ("VPS1002", 0.8), ("VPS1003", 12), ("VPS1005", 4.2),
+     ("VPS1008", 6.75), ("VPS1011", 9.1), ("VPS1012", 18.4), ("VPS1014", 2),
+     ("VPS1016", 5), ("VPS1013", 12)]
+
+
+def test_top_k_heaviest_ties_and_limits():
+    assert algorithms.top_k_heaviest(P, 3) == ["VPS1012", "VPS1003", "VPS1013"]
+    assert algorithms.top_k_heaviest(P, 0) == []
+    assert algorithms.top_k_heaviest(P, -1) == []
+    assert len(algorithms.top_k_heaviest(P, 50)) == len(P)
