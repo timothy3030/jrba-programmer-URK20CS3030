@@ -233,3 +233,8 @@ def test_bug2_chargeable_weight_uses_the_higher_weight():
 def test_bug3_parse_amount_handles_commas():
     assert billing.parse_amount("Rs 1,250") == 1250
     assert billing.parse_amount(" 980 ") == 980
+
+
+@pytest.mark.parametrize("amount, percent", [(4999, 0), (5000, 5), (19999, 5), (20000, 10)])
+def test_bug4_discount_includes_slab_boundary(amount, percent):
+    assert billing.discount_percent(amount) == percent
