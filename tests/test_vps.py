@@ -238,3 +238,8 @@ def test_bug3_parse_amount_handles_commas():
 @pytest.mark.parametrize("amount, percent", [(4999, 0), (5000, 5), (19999, 5), (20000, 10)])
 def test_bug4_discount_includes_slab_boundary(amount, percent):
     assert billing.discount_percent(amount) == percent
+
+
+def test_bug5_add_line_starts_a_new_list_each_time():
+    billing.add_line("Parcel VPS1001", 100)
+    assert billing.add_line("Parcel VPS1002", 90) == [{"description": "Parcel VPS1002", "amount": 90}]
