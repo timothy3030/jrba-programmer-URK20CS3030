@@ -24,3 +24,27 @@ def test_summary_command(capsys):
     assert "Valid bookings: 11" in capsys.readouterr().out
 
 # ---- my own tests below ----
+
+
+# ---------- algorithms.py ----------
+
+def test_binary_search_first_last_missing_empty():
+    items = [3, 8, 15, 21, 34, 55]
+    assert algorithms.binary_search(items, 21) == 3
+    assert algorithms.binary_search(items, 3) == 0
+    assert algorithms.binary_search(items, 55) == 5
+    assert algorithms.binary_search(items, 4) == -1
+    assert algorithms.binary_search([], 5) == -1
+
+
+def test_merge_sort_returns_new_list():
+    data = [42, 7, 19, 7, 3, 25]
+    assert algorithms.merge_sort(data) == [3, 7, 7, 19, 25, 42]
+    assert data == [42, 7, 19, 7, 3, 25]
+
+
+def test_merge_sort_is_stable():
+    rows = [("VPS1003", "Karur"), ("VPS1001", "Madurai"), ("VPS1002", "Thanjavur"),
+            ("VPS1011", "Madurai"), ("VPS1005", "Kumbakonam")]
+    result = algorithms.merge_sort(rows, key=lambda r: r[1])
+    assert [r[0] for r in result] == ["VPS1003", "VPS1005", "VPS1001", "VPS1011", "VPS1002"]
