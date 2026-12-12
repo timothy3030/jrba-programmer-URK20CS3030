@@ -243,3 +243,11 @@ def test_bug4_discount_includes_slab_boundary(amount, percent):
 def test_bug5_add_line_starts_a_new_list_each_time():
     billing.add_line("Parcel VPS1001", 100)
     assert billing.add_line("Parcel VPS1002", 90) == [{"description": "Parcel VPS1002", "amount": 90}]
+
+
+def test_bug6_invoice_total_counts_every_line():
+    assert billing.invoice_total([{"amount": 3000}, {"amount": 2500}]) == {
+        "subtotal": 5500, "discount": 275, "gst": 940, "total": 6165}
+    single = billing.invoice_total([{"amount": 4000}])
+    assert single["total"] == 4720 and single["gst"] == 720 and single["discount"] == 0
+    assert billing.invoice_total([]) == {"subtotal": 0, "discount": 0, "gst": 0, "total": 0}
