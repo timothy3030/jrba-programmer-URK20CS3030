@@ -58,3 +58,48 @@ def top_k_heaviest(parcels, k):
         return []
     ordered = sorted(parcels, key=lambda p: (-p[1], p[0]))
     return [parcel_id for parcel_id, _weight in ordered[:k]]
+
+
+def build_graph(rows):
+    """Build a two-way road graph {town: {neighbour: km}} from (town_a, town_b, km) rows."""
+    graph = {}
+    for town_a, town_b, km in rows:
+        graph.setdefault(town_a, {})[town_b] = km
+        graph.setdefault(town_b, {})[town_a] = km
+    return graph
+
+
+# AI-assisted (Claude), checked by me
+def shortest_route(graph, start, end):
+    """Return (total_km, [start, ..., end]) using Dijkstra with heapq, or (None, [])."""
+    for town in (start, end):
+        if town not in graph:
+            raise ValueError(f"Unknown town: {town}")
+    if start == end:
+        return 0, [start]
+
+    best = {start: 0}          # shortest km found so far to each town
+    previous = {}              # town -> town we came from on the best path
+    heap = [(0, start)]
+    visited = set()
+    while heap:
+        km_so_far, town = heapq.heappop(heap)
+        if town in visited:
+            continue
+        visited.add(town)
+        if town == end:
+            break
+        for neighbour, km in graph[town].items():
+            new_km = km_so_far + km
+            if neighbour not in best or new_km < best[neighbour]:
+                best[neighbour] = new_km
+                previous[neighbour] = town
+                heapq.heappush(heap, (new_km, neighbour))
+
+    if end not in best:
+        return None, []
+    path = [end]
+    while path[-1] != start:
+        path.append(previous[path[-1]])
+    path.reverse()
+    return best[end], path
